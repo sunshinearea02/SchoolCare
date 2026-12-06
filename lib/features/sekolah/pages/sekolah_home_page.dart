@@ -15,6 +15,7 @@ import 'package:schoolcare/features/sekolah/pages/akun_page.dart';
 import 'package:schoolcare/features/sekolah/pages/jadwal_admin_page.dart';
 import 'package:schoolcare/features/sekolah/pages/kelas_page.dart';
 import 'package:schoolcare/features/sekolah/pages/mapel_page.dart';
+import 'package:schoolcare/features/sekolah/pages/mode_uji_tanggal_page.dart';
 import 'package:schoolcare/features/sekolah/pages/pengumuman_admin_page.dart';
 import 'package:schoolcare/features/sekolah/pages/siswa_page.dart';
 import 'package:schoolcare/features/sekolah/pages/tahun_ajaran_page.dart';
@@ -136,6 +137,11 @@ class _SekolahHomePageState extends State<SekolahHomePage> {
               label: 'Pantau Rapor',
               onTap: () => _buka(PantauRaporPage(repository: _laporan)),
             ),
+          ]),
+
+          const SectionHeader('Pengujian'),
+          _grid([
+            MenuTile(icon: Icons.science_outlined, label: 'Mode Uji Tanggal', onTap: () => _buka(const ModeUjiTanggalPage())),
           ]),
         ]),
       ),

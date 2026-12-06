@@ -1,5 +1,6 @@
 import 'package:schoolcare/core/config/supabase_config.dart';
 import 'package:schoolcare/core/utils/fmt.dart';
+import 'package:schoolcare/shared/data/tanggal_repository.dart';
 import 'package:schoolcare/features/guru/models/siswa_kelas.dart';
 
 /// Daftar siswa + absensi per jam pelajaran.
@@ -10,9 +11,10 @@ import 'package:schoolcare/features/guru/models/siswa_kelas.dart';
 /// RLS: hanya guru pemilik (atau pengganti) jam pelajaran itu, dan hanya pada hari ini.
 class SiswaRepository {
   String get _uid => supabase.auth.currentUser!.id;
+  final _tanggal = TanggalRepository();
 
   Future<DaftarSiswa> getSiswaJam({required String jadwalId, required String kelasId}) async {
-    final hariIni = Fmt.db(DateTime.now());
+    final hariIni = Fmt.db(await _tanggal.hariIni());
 
     final siswa = await supabase
         .from('siswa')
@@ -56,7 +58,7 @@ class SiswaRepository {
     required List<({String siswaId, String status, String? keterangan})> baris,
   }) async {
     if (baris.isEmpty) return;
-    final hariIni = Fmt.db(DateTime.now());
+    final hariIni = Fmt.db(await _tanggal.hariIni());
     await supabase.from('absensi_mapel').upsert(
       [
         for (final b in baris)

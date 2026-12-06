@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:schoolcare/core/config/supabase_config.dart';
 import 'package:schoolcare/core/utils/fmt.dart';
+import 'package:schoolcare/shared/data/tanggal_repository.dart';
 import 'package:schoolcare/features/guru/models/bukti_foto.dart';
 import 'package:schoolcare/features/guru/models/jadwal.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -15,6 +16,9 @@ class GuruRepository {
   static const _hari = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu'];
 
   String get _uid => supabase.auth.currentUser!.id;
+
+  /// Hari ini menurut server (ikut Mode Uji Tanggal bila diaktifkan Pihak Sekolah).
+  final _tanggal = TanggalRepository();
 
   Future<({String id, String semester})> _tahunAjaranAktif() async {
     final row = await supabase
@@ -30,7 +34,7 @@ class GuruRepository {
 
   /// Jadwal mengajar guru yang login pada hari ini, beserta status absensinya.
   Future<List<Jadwal>> getJadwalHariIni() async {
-    final hariIni = DateTime.now();
+    final hariIni = await _tanggal.hariIni();
     if (hariIni.weekday == DateTime.sunday) return [];
     final ta = await _tahunAjaranAktif();
 
@@ -75,7 +79,7 @@ class GuruRepository {
       final bentrok = await supabase
           .from('jadwal_pelajaran')
           .select('guru_id, kelas!inner(tahun_ajaran_id)')
-          .eq('hari', _hari[DateTime.now().weekday - 1])
+          .eq('hari', _hari[(await _tanggal.hariIni()).weekday - 1])
           .eq('semester', ta.semester)
           .eq('jam_ke', jadwal.jamKe)
           .eq('kelas.tahun_ajaran_id', ta.id);
@@ -170,7 +174,7 @@ class GuruRepository {
         await supabase.from('absensi_guru').insert({
           ...baris,
           'jadwal_id': jadwal.id,
-          'tanggal': Fmt.db(DateTime.now()),
+          'tanggal': Fmt.db(await _tanggal.hariIni()),
           'guru_id': _uid,
         });
       } on PostgrestException catch (e) {
@@ -220,7 +224,7 @@ class GuruRepository {
   }
 
   Future<String> _uploadFoto(Jadwal jadwal, BuktiFoto bukti) async {
-    final path = '$_uid/${Fmt.db(DateTime.now())}_${jadwal.id}.jpg';
+    final path = '$_uid/${Fmt.db(await _tanggal.hariIni())}_${jadwal.id}.jpg';
     await supabase.storage.from('bukti-absensi-guru').upload(
           path,
           bukti.file,
@@ -231,7 +235,7 @@ class GuruRepository {
 
   Future<String> _uploadSurat(Jadwal jadwal, File file, String nama) async {
     final ext = nama.contains('.') ? nama.split('.').last.toLowerCase() : 'pdf';
-    final path = '$_uid/${Fmt.db(DateTime.now())}_${jadwal.id}.$ext';
+    final path = '$_uid/${Fmt.db(await _tanggal.hariIni())}_${jadwal.id}.$ext';
     await supabase.storage.from('surat').upload(
           path,
           file,

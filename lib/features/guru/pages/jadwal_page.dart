@@ -7,6 +7,7 @@ import 'package:schoolcare/features/guru/data/guru_repository.dart';
 import 'package:schoolcare/features/guru/models/jadwal.dart';
 import 'package:schoolcare/features/guru/pages/absensi_mengajar_page.dart';
 import 'package:schoolcare/features/guru/pages/jadwal_detail_page.dart';
+import 'package:schoolcare/shared/data/tanggal_repository.dart';
 import 'package:schoolcare/shared/widgets/section_header.dart';
 import 'package:schoolcare/shared/widgets/state_views.dart';
 import 'package:schoolcare/shared/widgets/status_badge.dart';
@@ -146,7 +147,7 @@ class _Sapaan extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 4),
-      Text(Fmt.hari(DateTime.now()), style: const TextStyle(fontSize: 12, color: AppColors.white)),
+      const _TanggalHariIni(),
     ],
   );
 }
@@ -247,4 +248,37 @@ class _JadwalCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Tanggal hari ini menurut server. Saat Pihak Sekolah mengaktifkan Mode Uji Tanggal,
+/// muncul tanda "Mode uji" supaya guru tahu tanggalnya bukan tanggal sebenarnya.
+class _TanggalHariIni extends StatefulWidget {
+  const _TanggalHariIni();
+
+  @override
+  State<_TanggalHariIni> createState() => _TanggalHariIniState();
+}
+
+class _TanggalHariIniState extends State<_TanggalHariIni> {
+  final _repo = TanggalRepository();
+  late final Future<(DateTime, DateTime?)> _future = () async {
+    return (await _repo.hariIni(), await _repo.tanggalUji());
+  }();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<(DateTime, DateTime?)>(
+    future: _future,
+    builder: (context, snap) {
+      final (hariIni, uji) = snap.data ?? (DateTime.now(), null);
+      return Row(
+        children: [
+          Text(Fmt.hari(hariIni), style: const TextStyle(fontSize: 12, color: AppColors.white)),
+          if (uji != null) ...[
+            const SizedBox(width: 8),
+            const StatusPill(label: 'Mode uji', gaya: GayaChip.softYellow),
+          ],
+        ],
+      );
+    },
+  );
 }
